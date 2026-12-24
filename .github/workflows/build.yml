@@ -1,0 +1,36 @@
+name: Build IPA
+on: push
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Archive
+        run: |
+          xcodebuild -project InsuranceCRM.xcodeproj \
+            -scheme InsuranceCRM \
+            -configuration Release \
+            -derivedDataPath ./build \
+            -archivePath ./archive.xcarchive \
+            archive
+
+      - name: Export unsigned IPA
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath ./archive.xcarchive \
+            -exportOptionsPlist export.plist \
+            -exportPath ./output
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: InsuranceCRM-unsigned
+          path: ./output/*.ipa
